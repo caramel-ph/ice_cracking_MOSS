@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+cd -- "$(dirname -- "$0")" || exit 1
+
+if [[ ${WM_PROJECT_VERSION:-} != v2606 && -r /opt/openfoam/activate.bash ]]; then
+    source /opt/openfoam/activate.bash
+    ofv2606 || exit 1
+fi
+
+if [[ ${WM_PROJECT_VERSION:-} != v2606 ]]; then
+    echo "Load the OpenFOAM v2606 environment before reconstructing this case." >&2
+    exit 1
+fi
+
+set -e -o pipefail
+
+marker="${PWD##*/}.foam"
+touch -- "$marker"
+fields=(T D D_0 d Gc sigma sigma1 psiPlus uniform/time)
+footer='// ************************************************************************* //'
+
+file_is_complete()
+{
+    local path=$1
+    if [[ -s $path ]]; then
+        tail -c 128 -- "$path" | grep -aFxq -- "$footer"
+    elif [[ -s $path.gz ]]; then
+        gzip -cd -- "$path.gz" 2>/dev/null | tail -c 128 | grep -aFxq -- "$footer"
+    else
+        return 1
+    fi
+}
+
+time_is_complete()
+{
+    local directory=$1 field
+    for field in "${fields[@]}"; do
+        file_is_complete "$directory/$field" || return 1
+    done
+}
+
+(
+    # Share the case-directory lock with the reconstruction in Allrun-parallel.
+    flock -x 9
+
+    if [[ ! -d processor0 ]]; then
+        echo "No processor0 directory in $PWD. ParaView marker: $marker"
+        exit 0
+    fi
+
+    ranks=$(foamDictionary system/decomposeParDict -entry numberOfSubdomains -value)
+    if [[ ! $ranks =~ ^[1-9][0-9]*$ ]]; then
+        echo "Invalid numberOfSubdomains in system/decomposeParDict." >&2
+        exit 1
+    fi
+
+    saved_times=$(foamListTimes -processor -noZero)
+    complete_times=()
+    while IFS= read -r time_dir; do
+        if [[ -z $time_dir ]] || time_is_complete "$time_dir"; then
+            continue
+        fi
+
+        for ((rank = 0; rank < ranks; rank++)); do
+            if ! time_is_complete "processor$rank/$time_dir"; then
+                continue 2
+            fi
+        done
+        complete_times+=("$time_dir")
+    done <<< "$saved_times"
+
+    if (( ${#complete_times[@]} == 0 )); then
+        echo "No new complete time directories. ParaView marker: $marker"
+        exit 0
+    fi
+
+    selected_times=$(IFS=,; printf '%s' "${complete_times[*]}")
+    echo "Reconstructing saved times: $selected_times"
+    if ! reconstructPar -noZero -time "$selected_times" >> log.reconstructPar.partial 2>&1; then
+        echo "Reconstruction failed. See log.reconstructPar.partial." >&2
+        exit 1
+    fi
+    echo "ParaView marker: $marker"
+) 9< .

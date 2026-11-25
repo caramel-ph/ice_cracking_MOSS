@@ -1,0 +1,22 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      thermalProperties;
+}
+
+// SI scalar values shared with the initial and boundary conditions of T.
+kappaValue      2.3694;
+initialTValue   258.15;
+heatFluxValue   8000;
+
+rho             [1 -3 0 0 0 0 0]     919.289;
+Cp              [0 2 -2 -1 0 0 0]    1964.456;
+kappa           [1 1 -3 -1 0 0 0]    $kappaValue;
+alpha           [0 0 0 -1 0 0 0]     5.02450e-5;
+TRef            [0 0 0 1 0 0 0]      $initialTValue;
+Tm              [0 0 0 1 0 0 0]      273.15;
+heatFlux        [1 0 -3 0 0 0 0]     $heatFluxValue;
+stopTemperature [0 0 0 1 0 0 0]      273.05;

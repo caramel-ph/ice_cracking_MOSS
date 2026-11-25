@@ -1,0 +1,21 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      mechanicalProperties;
+}
+
+E                   [1 -1 -2 0 0 0 0] 9.332e9;
+nu                  [0 0 0 0 0 0 0]   0.32521;
+
+// Phase-field regularization length and residual elastic stiffness.
+ell                 [0 1 0 0 0 0 0]   0.001;
+residualStiffness   [0 0 0 0 0 0 0]   1e-6;
+
+// Gc(T) = GcScale*sqr(GcA + GcB*log(mag(T - Tm)/temperatureUnit)).
+GcScale             [1 0 -2 0 0 0 0]  1.008e-4;
+GcA                 87.7;
+GcB                 36.2;
+temperatureUnit     [0 0 0 1 0 0 0]   1;

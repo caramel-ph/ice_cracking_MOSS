@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+cd -- "$(dirname -- "$0")" || exit 1
+
+if [[ ! ${WM_PROJECT_VERSION:-} =~ ^v?2606$ && -r /opt/openfoam/activate.bash ]]; then
+    source /opt/openfoam/activate.bash
+    of2606 || exit 1
+fi
+
+if [[ ! ${WM_PROJECT_VERSION:-} =~ ^v?2606$ ]]; then
+    echo "Load the OpenFOAM v2606 environment before running this case." >&2
+    exit 1
+fi
+
+source "${WM_PROJECT_DIR:?}/bin/tools/RunFunctions" || exit 1
+set -e
+
+if (( $# > 1 )) || [[ $# == 1 && ! $1 =~ ^[1-9][0-9]*$ ]]; then
+    echo "Usage: $0 [MPI ranks]" >&2
+    exit 1
+fi
+
+excludeLpCores=0
+cpuModel=$(awk -F ': ' '/^model name/ { print $2; exit }' /proc/cpuinfo)
+if [[ $cpuModel == *"Ultra 9 185H"* ]]; then
+    # Linux CPU IDs of the two LP E-cores on this workstation.
+    excludeLpCores=1
+fi
+
+physicalCores=0
+cpuMask=
+if (( excludeLpCores )) || { [[ $# == 0 && -r /proc/self/status ]] && command -v lscpu >/dev/null; }; then
+    cpuList=$(awk '/^Cpus_allowed_list:/ { print $2 }' /proc/self/status)
+    cpuSelection=$(lscpu -p=CPU,CORE,SOCKET | awk -F, -v cpus="$cpuList" -v excludeLp="$excludeLpCores" '
+        BEGIN {
+            count = split(cpus, ranges, ",")
+            for (i = 1; i <= count; i++) {
+                parts = split(ranges[i], bounds, "-")
+                last = (parts == 1 ? bounds[1] : bounds[2])
+                for (cpu = bounds[1]; cpu <= last; cpu++) {
+                    if (excludeLp && (cpu == 20 || cpu == 21)) {
+                        continue
+                    }
+                    allowed[cpu] = 1
+                }
+            }
+        }
+        !/^#/ && ($1 in allowed) {
+            mask = mask separator $1
+            separator = ","
+            if ($2 == "" || $3 == "") {
+                next
+            }
+            core = $3 ":" $2
+            if (!(core in seen)) {
+                seen[core] = 1
+                cores++
+            }
+        }
+        END { print cores + 0, mask }
+    ')
+    read -r physicalCores cpuMask <<< "$cpuSelection"
+fi
+
+if (( excludeLpCores )); then
+    if [[ -z $cpuMask ]]; then
+        echo "No available CPUs remain after excluding CPU 20 and 21." >&2
+        exit 1
+    fi
+    taskset -pc "$cpuMask" "$$" >/dev/null
+fi
+
+available=$(nproc)
+ranks=$available
+if (( physicalCores > 0 && physicalCores < ranks )); then
+    ranks=$physicalCores
+fi
+ranks=${1:-$ranks}
+if (( ranks > available )); then
+    echo "Requested $ranks MPI ranks, but only $available CPUs are available." >&2
+    exit 1
+fi
+
+for directory in processor*; do
+    if [[ -d $directory && $directory =~ ^processors?[0-9]+(_[0-9]+-[0-9]+)?$ ]]; then
+        echo "Existing OpenFOAM decomposition: $directory." >&2
+        echo "Start in a fresh case, or use ./Allclean to discard previous results." >&2
+        exit 1
+    fi
+done
+
+if (( ranks == 1 )); then
+    echo "Using the serial runner for one available rank."
+    exec bash ./Allrun
+fi
+
+configuredRanks=$(getNumberOfProcessors)
+if [[ $configuredRanks != "$ranks" ]]; then
+    foamDictionary system/decomposeParDict -entry numberOfSubdomains -set "$ranks" >/dev/null
+fi
+
+runApplication -o wmake applications/solvers/iceCrackingFoam
+runApplication -o blockMesh
+runApplication -o decomposePar -copyUniform
+application=$(getApplication)
+if (( excludeLpCores )); then
+    echo "Running $application ($ranks MPI ranks) on Linux CPUs $cpuMask"
+    mpirun --use-hwthread-cpus --bind-to none -np "$ranks" \
+        "$application" -parallel </dev/null >"log.$application.parallel" 2>&1
+else
+    runParallel -o -s parallel "$application"
+fi
+(
+    flock -x 9
+    runApplication -o reconstructPar -noZero
+) 9< .

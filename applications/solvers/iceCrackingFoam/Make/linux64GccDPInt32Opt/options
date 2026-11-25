@@ -1,0 +1,11 @@
+# 0 "Make/options"
+# 0 "<built-in>"
+# 0 "<command-line>"
+# 1 "Make/options"
+EXE_INC = -I$(LIB_SRC)/finiteVolume/lnInclude -I$(LIB_SRC)/meshTools/lnInclude
+
+
+
+EXE_LIBS = -lfiniteVolume -lmeshTools
+
+# options

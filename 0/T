@@ -1,0 +1,62 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      T;
+}
+
+#include "../constant/thermalProperties"
+
+dimensions      [0 0 0 1 0 0 0];
+internalField   uniform $initialTValue;
+
+// Fourier heat flux is directed into the cube for a positive outward gradient.
+heatedGradient  #eval{ $heatFluxValue / $kappaValue };
+
+boundaryField
+{
+    //heated
+    //{
+    //    type            fixedGradient;
+    //    gradient        uniform $heatedGradient;
+    //    value           $internalField;
+    //}
+
+    heated
+    {
+        type    fixedValue;
+        value   uniform 273;
+    }
+    
+    yMin
+    {
+        type    fixedValue;
+        value   uniform 273;
+    }
+    
+    yMax
+    {
+        type    fixedValue;
+        value   uniform 273;
+    }
+
+    xMin
+    {
+        type    fixedValue;
+        value   uniform 273;
+    }
+    
+    xMax
+    {
+        type    fixedValue;
+        value   uniform 273;
+    }
+
+    // Default for xMin, xMax, yMin, yMax and zMax. A named patch overrides it.
+    insulated
+    {
+        type            zeroGradient;
+    }
+}

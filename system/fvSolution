@@ -1,0 +1,57 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2606                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+FoamFile
+{
+    version         2;
+    format          ascii;
+    class           dictionary;
+    location        "system";
+    object          fvSolution;
+}
+
+solvers
+{
+    T
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-11;
+        relTol          0;
+    }
+    D
+    {
+        solver          GAMG;
+        smoother        DICGaussSeidel;
+        tolerance       1e-08;
+        relTol          0.03;
+        maxIter         35;
+        nCellsInCoarsestLevel 20;
+        cacheAgglomeration true;
+        log             0;
+    }
+    d
+    {
+        solver          PCG;
+        preconditioner  FDIC;
+        tolerance       1e-5;
+        relTol          0;
+        minIter         5;
+    }
+}
+
+iceCracking
+{
+    nCorrectors     5000;
+    displacementTolerance 1e-09;
+    damageTolerance 1e-07;
+    damageRelaxationMax 8; // Aitken acceleration of the outer damage update
+}
+
+
+// ************************************************************************* //

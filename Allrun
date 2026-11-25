@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+cd -- "$(dirname -- "$0")" || exit 1
+
+if [[ ! ${WM_PROJECT_VERSION:-} =~ ^v?2606$ && -r /opt/openfoam/activate.bash ]]; then
+    source /opt/openfoam/activate.bash
+    of2606 || exit 1
+fi
+
+if [[ ! ${WM_PROJECT_VERSION:-} =~ ^v?2606$ ]]; then
+    echo "Load the OpenFOAM v2606 environment before running this case." >&2
+    exit 1
+fi
+
+source "${WM_PROJECT_DIR:?}/bin/tools/RunFunctions" || exit 1
+set -e
+
+runApplication -o wmake applications/solvers/iceCrackingFoam
+runApplication -o blockMesh
+application=$(getApplication)
+runApplication -o "$application"

@@ -1,0 +1,381 @@
+%% Do not edit unless you really know what you are doing.
+\documentclass[11pt,english]{article}
+\usepackage{helvet}
+\usepackage[T1]{fontenc}
+\usepackage[latin1]{inputenc}
+\usepackage[letterpaper]{geometry}
+\geometry{verbose,bmargin=1in,lmargin=1in,rmargin=1in}
+\pagestyle{empty}
+\usepackage{calc}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{flafter} % Keep figures after their introduction in the text.
+
+%%% Listings for code inclusion
+\usepackage{listings}
+\usepackage[scaled=0.95]{inconsolata}
+\usepackage{xcolor}
+
+%%% Source-code formatting (applies to all listings)
+\definecolor{codeBackground}{HTML}{F7F8FA}
+\definecolor{codeBorder}{HTML}{D6DAE1}
+\definecolor{codeKeyword}{HTML}{235A97}
+\definecolor{codeComment}{HTML}{526B45}
+\definecolor{codeString}{HTML}{8A3B64}
+\definecolor{codeNumber}{HTML}{68707D}
+
+\lstdefinestyle{reportcode}{
+    language=C++,
+    basicstyle=\small\ttfamily,
+    keywordstyle=\color{codeKeyword}\bfseries,
+    commentstyle=\color{codeComment}\itshape,
+    stringstyle=\color{codeString},
+    numbers=left,
+    numberstyle=\scriptsize\ttfamily\color{codeNumber},
+    stepnumber=1,
+    firstnumber=1,
+    numbersep=10pt,
+    backgroundcolor=\color{codeBackground},
+    frame=single,
+    rulecolor=\color{codeBorder},
+    framerule=0.4pt,
+    framesep=6pt,
+    xleftmargin=2.5em,
+    xrightmargin=0.5em,
+    framexleftmargin=2em,
+    columns=fullflexible,
+    keepspaces=true,
+    tabsize=4,
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=false,
+    upquote=true,
+    aboveskip=1em,
+    belowskip=1em
+}
+\lstset{style=reportcode}
+
+\usepackage{xparse}
+\usepackage{siunitx}
+\usepackage{physics2}
+\usephysicsmodule{ab} % Automatic delimiters: \ab(...), \ab[...]
+\usepackage{derivative} % Partial derivatives: \pdv{function}{variable}
+
+%%% general aliases
+\newcommand{\tran}{\mathsf{T}} %{^{\mkern-1.5mu\mathsf{T}}}
+\DeclareSIUnit{\wtpercent}{wt\%}
+\newcommand{\Reynolds}{\mathrm{Re}}
+
+%%% Brace commands (requires `xparse` package)
+\NewDocumentCommand{\mybracetext}{m}{\text{#1}\\} % shared caption helper
+\NewDocumentCommand\myoverbrace{ O{\int} m >{\SplitList{\\}}m }
+{% two mandatory arguments: 2 - formula and 3 - caption delimited by \\
+    \overbrace{\vphantom{#1}#2}^{\substack{\ProcessList{#3}{\mybracetext}}}
+}
+\NewDocumentCommand\myunderbrace{ O{\int} m >{\SplitList{\\}}m }
+{% same arguments as \myoverbrace, with the caption below the formula
+    \underbrace{\vphantom{#1}#2}_{\substack{\ProcessList{#3}{\mybracetext}}}
+}
+
+%%% bold symbols
+\NewDocumentCommand{\vb}{s m}{%
+    \IfBooleanTF{#1}{\boldsymbol{#2}}{\mathbf{#2}}%
+}
+\newcommand{\vdot}{\boldsymbol{\cdot}}
+\newcommand{\bu}{\vb{u}}
+
+\makeatletter
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Textclass specific LaTeX commands.
+\newlength{\lyxlabelwidth}      % auxiliary length 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% User specified LaTeX commands.
+\usepackage{fancyheadings} 
+\pagestyle{fancy} 
+\lhead{Skoltech. F2026. Modeling with Open Source Software. Project report. } 
+%\chead{} 
+\rhead{By A. Great Student} %Width of line below running headers 
+%\setlength{\headrulewidth}{1pt}
+
+%\usepackage[T1]{fontenc}
+%\usepackage[latin1]{inputenc}
+\makeatletter
+\date{}
+
+\AtBeginDocument{
+  \def\labelitemi{\(\diamond\)}
+}
+
+\makeatother
+
+\usepackage{babel}
+\usepackage[hidelinks]{hyperref}
+\begin{document}
+\title{Project Title\\
+{\large{}A term project in the course: Modeling with Open Source Software}}
+\author{by A. Great Student, Skoltech, Fall 2026}
+\maketitle
+\begin{abstract}
+In the abstract, provide a brief description of what problem is being
+solved in the project and what results have been obtained. Three-four
+sentences should suffice.
+\end{abstract}
+\noindent\fbox{\begin{minipage}[t]{1\columnwidth - 2\fboxsep - 2\fboxrule}%
+
+\subsection*{General guidelines for a term project\\ in the course ``Modeling with Open Source Software''.}
+
+The main purpose of the course project is to give you an opportunity to use and extend numerical methods implemented in the OpenFOAM environment in order to explore a realistic scientific problem, to write a paper about your results, and to make research presentations. AI-assisted tools are encouraged, but you are fully responsible for their submissions and must be able to independently explain and justify any equation, numerical method, computational setting, or result included in their reports.
+
+\subsection*{Content}
+\begin{enumerate}
+\item The project report should follow general standards of a scientific
+publication. That is, it should: 
+\begin{enumerate}
+\item begin with an introduction with clear problem statement, motivation, description of the state of the
+art, and scientific merit and practical relevance; also state the
+questions that will be explored in the project;
+\item provide a mathematical statement of the underlying model, i.e. present the governing equations, modeling assumptions, and initial and boundary conditions for all relevant variables;
+\item perform dimensional analysis to identify characteristic length and time scales, relevant dimensionless parameters, and their physical significance;
+\item describe spatial and temporal discretization schemes, numerical algorithms, and their expected accuracy. Provide mathematical formulas rather than merely naming \mbox{OpenFOAM} solvers or utilities;
+Various important properties of the chosen algorithms (order of convergence, stability properties, computational cost, etc.) must be explained;
+\item specify the computational geometry, mesh, boundary conditions, and relevant solver settings;
+\item provide results of numerical exploration of the model that must include convergence studies, verification/validation tests and discussion of the limitations;
+\item draw conclusions from the study and outline possible future research;
+\item include proper bibliography and citations.
+\end{enumerate}
+\end{enumerate}
+
+\subsection*{Other}
+
+Writing in LaTeX is required. The use of Overleaf (overleaf.com) is
+recommended. Use this latex file as a template that you can import
+to Overleaf. The structure below is supposed to serve as a guide for
+you to organize your writing. Feel free to modify it according to
+your needs. You can also write in LyX (lyx.org).%
+\end{minipage}}
+
+\pagebreak
+
+\section{Introduction}
+
+\boxed{1-2 \ pages} Define what the problem is and describe it aiming
+at a general scientific audience. Make references to relevant literature,
+e.g., \cite{Einstein:1935aa,Hawking_1975}. 
+
+As a last paragraph, provide an outline of the remainder of the paper.
+
+\section{Mathematical Formulation}
+
+\boxed{2-3 \ pages} This is a place to get technical. You need to
+explain the problem in mathematical terms and provide a self-contained
+description of what equations you will be solving numerically in the
+subsequent sections.
+
+\subsection*{Example: dimensional incompressible Navier--Stokes equations}
+
+Consider a Newtonian fluid with constant density $\rho$ and dynamic
+viscosity $\mu$. Its velocity is $\bu(\vb{x},t)$, its pressure is
+$p(\vb{x},t)$, and the prescribed body force per unit mass is
+$\vb{b}(\vb{x},t)$ (for example, gravitational acceleration).
+The dimensional momentum and mass balances are
+\begin{subequations}\label{eq:NS-dimensional}
+\begin{align}
+    \rho\pdv{\bu}{t}
+    + \myoverbrace{\rho\ab(\bu\vdot \vb*{\nabla})\bu}{convection\\term}
+    &= \myoverbrace[\rho\pdv{\bu}{t}]{-\vb*{\nabla} p}{pressure\\force}
+    + \myoverbrace{\mu\vb*{\nabla}^2\bu}{diffusion\\term}
+    + \myoverbrace[\rho\pdv{\bu}{t}]{\rho\vb{b}}{body\\force},
+    \label{eq:NS-dimensional-momentum}\\[2ex]
+    \vb*{\nabla}\vdot\bu
+    &= 0.
+    \label{eq:NS-dimensional-continuity}
+\end{align}
+\end{subequations}
+Equation~\eqref{eq:NS-dimensional-continuity} expresses conservation of
+mass as the incompressibility constraint. Every term in
+\eqref{eq:NS-dimensional-momentum} is a force per unit volume, with SI
+unit \si{\newton\per\metre\cubed}.
+
+Here \verb|\bu| expands to \verb|\vb{u}|, giving a bold velocity vector.
+The local command \verb|\vb| uses \verb|\mathbf| for bold symbols;
+its starred form \verb|\vb*| uses \verb|\boldsymbol| for italic or Greek
+symbols. Dot products use the local command \verb|\vdot|, defined as
+\verb|\boldsymbol{\cdot}|.
+The command \verb|\pdv| comes from \texttt{derivative}, while
+\verb|\ab| comes from the \texttt{ab} module of \texttt{physics2}~\cite{physics2} and
+automatically sizes paired delimiters. Gradient, divergence, and Laplacian
+use standard LaTeX notation with \verb|\nabla|.
+The custom \verb|\myoverbrace| and \verb|\myunderbrace| commands split
+each caption at \verb|\\| and place it above or below the formula,
+respectively. Their optional argument supplies invisible vertical space
+for aligning braces; it defaults to \verb|\int|. 
+
+The transpose command \verb|\tran| can be used both for a column vector
+and for the symmetric rate-of-strain tensor:
+\begin{equation}\label{eq:velocity-and-strain}
+    \bu=\ab(u_1,u_2,u_3)^{\tran},
+    \qquad
+    \vb{D}=\frac{1}{2}\ab[\vb*{\nabla}\bu+\ab(\vb*{\nabla}\bu)^{\tran}].
+\end{equation}
+The variables, material parameters, and their dimensions are summarized
+below; $\mathsf{M}$, $\mathsf{L}$, and $\mathsf{T}$ denote mass, length,
+and time. Units in this table are formatted with \verb|\si| from
+\texttt{siunitx}.
+
+\begin{center}
+\begingroup
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llll@{}}
+\hline
+Symbol & Meaning & SI unit & Dimension\\
+\hline
+$\vb{x}$ & Position & \si{\metre} & $\mathsf{L}$\\
+$t$ & Time & \si{\second} & $\mathsf{T}$\\
+$\bu$ & Velocity & \si{\metre\per\second} & $\mathsf{L}\mathsf{T}^{-1}$\\
+$p$ & Pressure & \si{\pascal} & $\mathsf{M}\mathsf{L}^{-1}\mathsf{T}^{-2}$\\
+$\rho$ & Density & \si{\kilogram\per\metre\cubed} & $\mathsf{M}\mathsf{L}^{-3}$\\
+$\mu$ & Dynamic viscosity & \si{\pascal\second} & $\mathsf{M}\mathsf{L}^{-1}\mathsf{T}^{-1}$\\
+$\nu=\mu/\rho$ & Kinematic viscosity & \si{\metre\squared\per\second} & $\mathsf{L}^{2}\mathsf{T}^{-1}$\\
+$\vb{b}$ & Body force per unit mass & \si{\metre\per\second\squared} & $\mathsf{L}\mathsf{T}^{-2}$\\
+$\vb{D}$ & Rate-of-strain tensor & \si{\per\second} & $\mathsf{T}^{-1}$\\
+\hline
+\end{tabular}
+\endgroup
+\end{center}
+
+The following three \texttt{siunitx} inputs describe the same kinematic
+viscosity. They demonstrate named unit macros, literal symbols with
+numeric powers, and literal symbols with a slash:
+\begin{center}
+\begingroup
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lll@{}}
+\hline
+Input style & LaTeX source & Output\\
+\hline
+Named macros & \verb|\SI{1e-6}{\metre\squared\per\second}| & \SI{1e-6}{\metre\squared\per\second}\\
+Numeric powers & \verb|\SI{1e-6}{m^2.s^{-1}}| & \SI{1e-6}{m^2.s^{-1}}\\
+Slash notation & \verb|\SI{1e-6}{m^2/s}| & \SI{1e-6}{m^2/s}\\
+\hline
+\end{tabular}
+\endgroup
+\end{center}
+In literal input, a dot separates multiplied units, and braces group a
+negative exponent such as \verb|^{-1}|. The same three unit expressions
+can be used with \verb|\si| to print units without a numerical value.
+
+As an example of the custom unit \verb|\wtpercent|, a mixture containing
+\SI{5}{\wtpercent} solute has solute mass fraction $w=\num{0.05}$:
+\SI{5}{\gram} of solute per \SI{100}{\gram} of mixture. The constant
+values of $\rho$ and $\mu$ are prescribed for that composition.
+Here \verb|\SI| prints a value with its unit, and \verb|\num| formats a
+number. The current \texttt{siunitx} command \verb|\qty| is also available
+for quantities: \verb|\qty{0.10}{m/s}| prints \qty{0.10}{m/s}.
+Automatically sized brackets use \verb|\ab| from \texttt{physics2}.
+
+\section{Dimensional Analysis}
+
+\boxed{1-2 \ pages} Identify characteristic length and time scales, relevant dimensionless parameters, and their physical significance.
+
+\subsection*{Example: nondimensional incompressible Navier--Stokes equations}
+
+Choose characteristic length $L$ and speed $U$, with units
+\si{\metre} and \si{\metre\per\second}, respectively. The corresponding
+time scale is $L/U$ and the inertial pressure scale is $\rho U^2$.
+Using a constant reference pressure $p_0$, introduce
+\begin{equation}\label{eq:NS-scales}
+    \hat{\vb{x}}=\frac{\vb{x}}{L},\qquad
+    \hat{t}=\frac{tU}{L},\qquad
+    \hat{\vb{u}}=\frac{\bu}{U},\qquad
+    \hat{p}=\frac{p-p_0}{\rho U^2},\qquad
+    \hat{\vb{b}}=\frac{L\vb{b}}{U^2}.
+\end{equation}
+All starred quantities are dimensionless. Write $\widehat{\vb*{\nabla}}=L\vb*{\nabla}$
+for the gradient with respect to $\hat{\vb{x}}$, and
+$\widehat{\vb*{\nabla}}^{2}=L^2\vb*{\nabla}^2$ for the corresponding Laplacian.
+Substitution into \eqref{eq:NS-dimensional} and division of the momentum
+equation by $\rho U^2/L$ give
+\begin{subequations}\label{eq:NS-nondimensional}
+\begin{align}
+    \pdv{\hat{\vb{u}}}{\hat{t}} 
+    + \myunderbrace[\pdv{\hat{\vb{u}}}{\hat{t}}]{\ab(\hat{\vb{u}}\vdot\widehat{\vb*{\nabla}})\hat{\vb{u}}}{convection\\term}
+    &= \myunderbrace[\pdv{\hat{\vb{u}}}{\hat{t}}]{-\widehat{\vb*{\nabla}}\hat{p}}{pressure\\force}
+    + \myunderbrace[\pdv{\hat{\vb{u}}}{\hat{t}}]{\frac{1}{\Reynolds}\widehat{\vb*{\nabla}}^{2}\hat{\vb{u}}}{diffusion\\term}
+    + \myunderbrace[\pdv{\hat{\vb{u}}}{\hat{t}}]{\hat{\vb{b}}}{body\\force},
+    \label{eq:NS-nondimensional-momentum}\\[2ex]
+    \widehat{\vb*{\nabla}}\vdot\hat{\vb{u}}
+    &=0.
+    \label{eq:NS-nondimensional-continuity}
+\end{align}
+\end{subequations}
+The Reynolds number is
+\begin{equation}\label{eq:Reynolds-number}
+    \boxed{\Reynolds=\frac{\rho U L}{\mu}=\frac{U L}{\nu}}.
+\end{equation}
+It is the ratio of characteristic inertial to viscous forces; the
+coefficient $1/\Reynolds$ measures the strength of viscosity in the scaled
+momentum equation. The upright symbol $\Reynolds$ is produced by the
+custom command \verb|\Reynolds|, defined as \verb|\mathrm{Re}|.
+
+For example, choose $U=\SI{0.10}{\metre\per\second}$,
+$L=\SI{0.010}{\metre}$, $\rho=\SI{1e3}{\kilogram\per\metre\cubed}$,
+and $\mu=\SI{1e-3}{\pascal\second}$. Then $L/U=\SI{0.10}{\second}$,
+$\rho U^2=\SI{10}{\pascal}$, and
+\begin{equation}
+    \Reynolds=
+    \frac{\ab(\SI{1e3}{\kilogram\per\metre\cubed})
+          \ab(\SI{0.10}{\metre\per\second})
+          \ab(\SI{0.010}{\metre})}
+         {\SI{1e-3}{\pascal\second}}
+    =\num{1e3}.
+\end{equation}
+The units cancel, as required for a dimensionless number. To recover
+dimensional fields, use $\bu=U\hat{\vb{u}}$ and
+$p=p_0+\rho U^2\hat{p}$.
+
+\section{Numerical Methodology}
+
+\boxed{3-4 \ pages} You should make the right choice of numerical
+algorithms/solvers to investigate the stated problem. Describe them
+here. The methods should be analyzed in terms of their accuracy, stability,
+computational cost, and other numerical properties using appropriate
+test problems. 
+
+\section{Computational Setup}
+
+\boxed{1-2 \ pages} Specify the computational geometry, mesh, boundary conditions, and relevant solver settings here.
+
+\section{Results}
+
+\begin{figure}[htbp]
+\begin{centering}
+\includegraphics[height=5cm]{fractal}\includegraphics[height=5cm]{einstein}
+\par\end{centering}
+\caption{This is an example of how to include figures.}
+\end{figure}
+
+\boxed{3-4 \ pages} After the analysis in the previous section, it should become clear how the algorithm works. Provide necessary computational results for your model \eqref{eq:NS-dimensional}. These should be clean numerical experiments providing reliable, converged, reproducible results that you may want to share with others and--importantly--others will find some interesting new knowledge in them (this is exactly what a scientific publication should be). This is also a place to use various numerical tools of data analysis and visualization (e.g., Paraview). You should analyze the results and present them in a format typical for a good scientific journal (see publications in, e.g., Journal of Computational Physics, Computers and Fluids, Journal of Fluid Mechanics, etc.). 
+
+\section{Conclusions}
+
+\boxed{1 \ page} Summarize your main findings and provide an outlook
+to the future. What are new questions that came up during this study
+that you would like to explore further?
+
+\bibliographystyle{plainurl}
+\bibliography{sample-bib-file}
+
+\pagebreak{}
+
+\appendix
+
+\section{Program listing}
+
+It is required that the codes that you have developed and used for
+the project be put on\emph{ }GitHub (github.com). 
+
+One can also include code pieces into the document like
+\lstinputlisting[language=C++]{energy.C}
+
+\end{document}
