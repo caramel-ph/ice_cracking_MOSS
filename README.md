@@ -1,78 +1,75 @@
-# Термическое растрескивание куба льда
+# Thermal Cracking of an Ice Cube
 
-Расчётный случай OpenFOAM v2606. Размер куба 10 × 10 × 10 мм, начальная
-температура −18 °C. Через грань `heated` (`z = 0`) в куб поступает
-8000 Вт/м², или 0,8 Вт. Остальные пять граней теплоизолированы.
-Поверхностные силы на всех шести гранях равны нулю. Исходный куб однородный,
-изотропный и без начальных трещин.
+OpenFOAM v2606 simulation case. The cube measures 10 × 10 × 10 mm, with an initial
+temperature of −18 °C. Through the face `heated` (`z = 0`) The cube receives
+8,000 W/m², or 0.8 W. The remaining five faces are thermally insulated.
+The surface forces on all six faces are zero. The initial cube is homogeneous,
+isotropic, and free of initial cracks.
 
-## Запуск и поля
+## Launch and Fields
 
 ```bash
 ./Allrun
 ```
 
-`Allrun` собирает решатель `wmake`, строит сетку `blockMesh` и запускает
-расчёт. В этой среде скрипт при необходимости активирует OpenFOAM v2606.
-На другой машине перед запуском загрузите окружение этой версии OpenFOAM.
+`Allrun` loads the `wmake` solver, builds the `blockMesh` grid, and runs
+the simulation. In this environment, the script activates OpenFOAM v2606 as needed.
+On another machine, load the environment for this version of OpenFOAM before running the script.
 
-Для параллельного запуска используйте `bash Allrun-parallel`. На текущей
-машине с Intel Core Ultra 9 185H скрипт исключает два LP E-ядра
-(Linux CPU 20 и 21). По умолчанию он запускает 14 MPI-процессов,
-если доступны все остальные ядра. Число можно указать явно,
-например `bash Allrun-parallel 8`. Скрипт разбивает сетку методом Scotch,
-запускает решатель через MPI и собирает записанные поля в обычные каталоги
-времени. Журнал параллельного запуска записывается в
-`log.iceCrackingFoam.parallel`. Число процессов записывается в
+ДTo run in parallel, use `bash Allrun-parallel`. By default, it runs maximum MPI processes. You can specify the number explicitly,
+for example, `bash Allrun-parallel 8`. The script partitions the grid using the Scotch method,
+runs the solver via MPI, and collects the recorded fields into standard
+time directories. The parallel run log is written to
+`log.iceCrackingFoam.parallel`. The number of processes is written to
 `system/decomposeParDict`.
 
-Команда `./Allreconstruct` собирает сохранённые кадры во время
-параллельного расчёта или после его остановки. Скрипт проверяет поля
-во всех каталогах `processorN`, добавляет новые полные кадры
-и создаёт `ice_cracking.foam` для ParaView. Журнал сборки записывается
-в `log.reconstructPar.partial`.
+The `./Allreconstruct` command collects the frames saved during
+the parallel calculation or after it has stopped. The script checks the fields
+in all `processorN` directories, adds new complete frames,
+and creates `ice_cracking.foam` for ParaView. The reconstruction log is written
+to `log.reconstructPar.partial`.
 
-Перед новым прогоном команда `./Allclean` удаляет рассчитанные поля,
-сгенерированную сетку, каталоги подобластей, файлы постобработки и журналы
-расчёта.
+Before a new run, the `./Allclean` command deletes the computed fields,
+the generated mesh, the subdomain directories, the post-processing files, and the
+computation logs.
 
-| Файл или каталог | Содержимое |
+| File or directory | Contents |
 | --- | --- |
-| `0/` | Начальные и граничные условия для `T`, `D` и `d` |
-| `constant/thermalProperties` | Теплофизические константы, поток и температура остановки |
-| `constant/mechanicalProperties` | Упругие константы, закон Gc и параметры AT1 |
-| `system/` | Сетка, шаг времени, схемы и параметры решения |
-| `applications/solvers/iceCrackingFoam/` | Исходный C++-код решателя |
-| `log.iceCrackingFoam` | Температуры, максимум растягивающего напряжения и максимум повреждения по шагам |
+| `0/` | Initial and boundary conditions for `T`, `D`, and `d` |
+| `constant/thermalProperties` | Thermophysical constants, heat flux, and stop temperature |
+| `constant/mechanicalProperties` | Elastic constants, Gc law, and AT1 parameters |
+| `system/` | Mesh, time step, schemes, and solution parameters |
+| `applications/solvers/iceCrackingFoam/` | Source C++ code for the solver |
+| `log.iceCrackingFoam` | Temperatures, maximum tensile stress, and maximum damage by time step |
 
-Для просмотра откройте `ice_cracking.foam` в ParaView. Поля `T` и `D`
-записаны в кельвинах и метрах. `sigma` — тензор напряжений в Па, `sigma1` —
-его наибольшее главное напряжение, `Gc` — удельная энергия разрушения в
-Дж/м², `psiPlus` — плотность упругой энергии растяжения в Дж/м³.
-Безразмерное поле `d` меняется от 0 (целый лёд) до 1 (полностью разрушенный
-материал).
+To view the file, open `ice_cracking.foam` in ParaView. The fields `T` and `D`
+are in kelvins and meters. `sigma` is the stress tensor in Pa, `sigma1` is
+its maximum principal stress, and `Gc` is the specific fracture energy in
+J/m², and `psiPlus` is the elastic tensile energy density in J/m³.
+The dimensionless field `d` ranges from 0 (intact ice) to 1 (completely fractured
+material).
 
-## Геометрия и грани куба
+## Geometry and Faces of a Cube
 
-`system/blockMeshDict` задаёт восемь вершин с координатами от 0 до 1.
-`scale 0.01;` переводит их в диапазон от 0 до 0,01 м по каждой оси.
-В секции `blocks` запись `(36 36 36)` задаёт число ячеек по трём осям.
-`blockMesh` записывает список патчей в `constant/polyMesh/boundary`,
-включая число граней `nFaces` и индекс первой грани `startFace`.
+`system/blockMeshDict` specifies eight vertices with coordinates ranging from 0 to 1.
+`scale 0.01;` converts them to a range from 0 to 0.01 m along each axis.
+In the `blocks` section, the entry `(36 36 36)` specifies the number of cells along the three axes.
+`blockMesh` writes a list of patches to `constant/polyMesh/boundary`,
+including the number of faces `nFaces` and the index of the first face `startFace`.
 
-| Патч | Плоскость |
+| Patch | Plane |
 | --- | --- |
 | `heated` | z = 0 |
-| `zMax` | z = 0,01 м |
+| `zMax` | z = 0.01 m |
 | `xMin` | x = 0 |
-| `xMax` | x = 0,01 м |
+| `xMax` | x = 0.01 m |
 | `yMin` | y = 0 |
-| `yMax` | y = 0,01 м |
+| `yMax` | y = 0.01 m |
 
-Остальные пять патчей входят в группу `insulated`, которая задаёт
-`zeroGradient` по умолчанию. Для отдельного условия добавьте
-имя нужного патча в `boundaryField` файла `0/T`. Именованный блок
-имеет приоритет над группой. Например, для стенки `xMax` при −10 °C:
+The remaining five patches belong to the `insulated` group, which sets
+`zeroGradient` by default. For a specific condition, add
+the name of the desired patch to the `boundaryField` in the `0/T` file. A named block
+takes precedence over the group. For example, for the `xMax` wall at −10 °C:
 
 ```foam
 xMax
@@ -82,19 +79,19 @@ xMax
 }
 ```
 
-После изменения списка патчей запустите `./Allrun` для построения новой
-сетки. Для сохранения предыдущего расчёта храните его сетку и поля
-вместе в отдельной копии случая.
+After modifying the patch list, run `./Allrun` to build a new
+mesh. To preserve the previous calculation, save its mesh and fields
+together in a separate copy of the case.
 
-## Условие нагрева
+## Heating Conditions
 
-В режиме постоянного теплового потока измените `heatFluxValue` в
-`constant/thermalProperties`. Значение задаётся в Вт/м², положительный
-поток направлен внутрь куба.
+In constant heat flux mode, change `heatFluxValue` in
+`constant/thermalProperties`. The value is specified in W/m²; a positive
+flux is directed toward the interior of the cube.
 
-Для постоянной температуры замените блок `heated` внутри
-`boundaryField` в `0/T` следующим блоком. В примере грань поддерживается
-при −10 °C.
+For a constant temperature, replace the `heated` block inside
+`boundaryField` in `0/T` with the following block. In the example, the face is maintained
+at −10 °C.
 
 ```foam
 heated
@@ -104,46 +101,46 @@ heated
 }
 ```
 
-Поле `T` задаётся в кельвинах. Начальную температуру внутри куба задаёт
-`internalField`, который по умолчанию берёт 255,15 K из `initialTValue`.
-При максимальной температуре в кубе и на его границах ниже
-`stopTemperature` (в базовом варианте −0,5 °C) расчёт идёт до `endTime`
-в `system/controlDict`.
-При смене режима используйте отдельную копию случая, чтобы сохранить
-поля и журнал исходного прогона.
+The `T` field is specified in kelvins. The initial temperature inside the cube is set by
+`internalField`, which defaults to 255.15 K from `initialTValue`.
+As long as the maximum temperature inside the cube and at its boundaries remains below
+`stopTemperature` (by default, −0.5 °C), the simulation continues until `endTime`
+in `system/controlDict`.
+When switching simulation modes, use a separate copy of the case to preserve
+the fields and log of the original run.
 
-## Свойства льда Ih
+## Properties of Ice Ih
 
-| Константа | Значение | Источник |
+| Constant | Value | Source |
 | --- | --- | --- |
-| Плотность ρ | 919,289 кг/м³ | [IAPWS R10-06](https://iapws.org/technical-guidance/release/Ice-2009), −18 °C и 101 325 Па |
-| Удельная теплоёмкость Cₚ | 1964,456 Дж/(кг·К) | [IAPWS R10-06](https://iapws.org/technical-guidance/release/Ice-2009), −18 °C и 101 325 Па |
-| Линейное тепловое расширение α | 5,02450 × 10⁻⁵ К⁻¹ | [IAPWS R10-06](https://iapws.org/technical-guidance/release/Ice-2009), треть объёмного коэффициента при −18 °C |
-| Теплопроводность κ | 2,3694 Вт/(м·К) | [Bonales и др.](https://doi.org/10.1080/10942912.2017.1306551), [поправка к формуле](https://doi.org/10.1080/10942912.2018.1482123), медленно замороженный лёд при −18 °C |
-| Модуль Юнга E | 9,332 ГПа | [Gammon и др.](https://doi.org/10.3189/S0022143000030355), табл. VIII, изотропное среднее при −16 °C |
-| Коэффициент Пуассона ν | 0,32521 | [Gammon и др.](https://doi.org/10.3189/S0022143000030355), табл. VIII |
+| Density ρ | 919.289 kg/m³ | [IAPWS R10-06](https://iapws.org/technical-guidance/release/Ice-2009), −18 °C and 101,325 Pa
+| Specific heat capacity Cₚ | 1964.456 J/(kg·K) | [IAPWS R10-06](https://iapws.org/technical-guidance/release/Ice-2009), 
+| Linear thermal expansion α | 5.02450 × 10⁻⁵ К⁻¹ | [IAPWS R10-06](https://iapws.org/technical-guidance/release/Ice-2009), one-third of the volume coefficient at −18 °C |
+| Thermal conductivity κ | 2.3694 W/(m·K) | [Bonales и др.](https://doi.org/10.1080/10942912.2017.1306551), [amendment to the formula](https://doi.org/10.1080/10942912.2018.1482123), slow-frozen ice at −18 °C |
+| Young's modulus E | 9.332 GPa | [Gammon и др.](https://doi.org/10.3189/S0022143000030355), Table VIII, isotropic average at −16 °C |
+| Poisson's ratio ν | 0.32521 | [Gammon и др.](https://doi.org/10.3189/S0022143000030355), tab. VIII |
 
-## Модель
+## Model
 
-Вначале на каждом шаге решается уравнение теплопроводности. Температура
-задаёт температурную деформацию `alpha*(T - TRef)*I` и удельную энергию
-разрушения. Затем решатель поочерёдно уточняет малые перемещения и
-повреждение. В уравнении импульса сохранена инерция, поэтому все грани могут
-оставаться свободными. Повреждение снижает только растягивающую часть
-упругих напряжений. Проводимость в этой постановке постоянна. [Ruan и др.](https://arxiv.org/html/2208.02336), [Miehe и др.](https://doi.org/10.1016/j.cma.2010.04.011)
+Initially, the heat conduction equation is solved at each step. The temperature
+determines the thermal strain `alpha*(T - TRef)*I` and the specific
+failure energy. The solver then iteratively refines the small displacements and
+damage. In the momentum equation, inertia is conserved, so all faces can
+remain free. Damage reduces only the tensile component of
+the elastic stresses. Conductivity is constant in this formulation. [Ruan и др.](https://arxiv.org/html/2208.02336), [Miehe и др.](https://doi.org/10.1016/j.cma.2010.04.011)
 
-Функционал AT1 содержит член `(3/8)*Gc*(d/ell + ell*|grad(d)|²)`. При
-переменном `Gc` градиентный поток имеет вид `(3/4)*Gc*ell*grad(d)`.
-На границе нормальная компонента этого потока нулевая. Проецируемый активный
-набор задаёт ограничения `d_previous ≤ d ≤ 1`. Масштаб регуляризации
-`ell = 1 мм` выбран для сетки 36³ и определяет вместе с `Gc` порог
-зарождения повреждения. Остаточная жёсткость равна 10⁻⁶. [Pham и др.](https://doi.org/10.1177/1056789510386852)
+The AT1 functional contains the term `(3/8)*Gc*(d/ell + ell*|grad(d)|²)`. When
+`Gc` is variable, the gradient flux takes the form `(3/4)*Gc*ell*grad(d)`.
+At the boundary, the normal component of this flux is zero. The projected active
+set imposes the constraints `d_previous ≤ d ≤ 1`. The regularization scale
+`ell = 1 mm` is chosen for the 36³ grid and, together with `Gc`, determines the threshold
+for damage initiation. The residual stiffness is equal to 10⁻⁶. [Pham и др.](https://doi.org/10.1177/1056789510386852)
 
-Заданный закон используется с `T` в кельвинах и аргументом логарифма
-`|T − 273.15 K| / (1 K)`. При −18 °C он даёт `Gc = 3,72873 Дж/м²`.
-Связанный экспериментальный закон для вязкости разрушения гранулированного
-снежного льда проверен при температурах от −15 до −6 °C. За этим диапазоном
-формула экстраполируется. Базовый расчёт заканчивается на первом шаге,
-на котором температура достигает −0,5 °C. Этот предел выбран до нуля `Gc` при
-−0,08869 °C. Область применимости задачи ограничена твёрдым льдом.
-[Han и др., рис. 12](https://www.mdpi.com/2073-4441/16/23/3358)
+The specified law is used with `T` in kelvins and the logarithmic argument
+`|T − 273.15 K| / (1 K)`. At −18 °C, it yields `Gc = 3.72873 J/m²`.
+The associated experimental law for the shear viscosity of granular
+snow ice has been verified at temperatures ranging from −15 to −6 °C. Beyond this range,
+the formula is extrapolated. The basic calculation ends at the first step,
+where the temperature reaches −0.5 °C. This limit is chosen so that `Gc` becomes zero at
+−0.08869 °C. The scope of the problem is limited to solid ice.
+[Han и др., fig. 12](https://www.mdpi.com/2073-4441/16/23/3358)
